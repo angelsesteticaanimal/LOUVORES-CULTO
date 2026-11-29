@@ -35,8 +35,9 @@ details summary{cursor:pointer;padding:6px 0;font-weight:600}
 @media print{header,nav,.noprint{display:none!important}body{background:#fff!important;color:#000!important}main{max-width:none;padding:0}.card{background:#fff!important;color:#000!important;border:1px solid #bbb;box-shadow:none}.lv b,.tipo,.obs h4,.rel h4,.pres h4{color:#000!important}.data,.aut{color:#444!important}.obs{background:#f2f2f2!important}}
 .pres h4{margin:14px 0 6px;color:var(--ac2)}.pres table{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 8px}.pres th,.pres td{padding:6px 4px;text-align:center;border-bottom:1px solid #ffffff12}.pres th:first-child,.pres td:first-child{text-align:left}.pres th{color:var(--mu);font-weight:600}.pn{font-size:13px;color:var(--mu);margin:6px 0}
 .ph,.pr{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:6px;align-items:center}.ph{color:var(--mu);font-size:13px;text-align:center}.pr input{margin:3px 0;text-align:center}.card.full .pres{display:none}
+.tagc{display:inline-block;background:#facc15;color:#1a1a1a;font-weight:800;font-size:11px;letter-spacing:.4px;padding:2px 8px;border-radius:99px;margin-right:7px;vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sg .tagc{align-self:flex-start;margin:0}
 </style></head><body>
-<header><h1>🎵 Louvores do Culto <small>v3.9</small></h1><span id="st">Local</span></header>
+<header><h1>🎵 Louvores do Culto <small>v3.10</small></h1><span id="st">Local</span></header>
 <nav id="nav"></nav><main id="v"></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -44,7 +45,7 @@ details summary{cursor:pointer;padding:6px 0;font-weight:600}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js?v=30"></script>
-<script src="louvores.js?v=1"></script>
+<script src="louvores.js?v=2"></script>
 <script>
 const TIPOS=["Culto de Ceia","Culto das Senhoras","Culto de Oração","EBD","Vigília","Madrugada","Glorificação","Culto Padrão","Outro"];
 const PAP={admin:"Líder",completo:"Completo",leitura:"Leitura"};
@@ -67,6 +68,7 @@ const M=()=>msg?`<div class="msg" style="color:${msg[0]=="⚠"?"var(--er)":"var(
 const link=()=>location.origin+location.pathname+"?igreja="+ig.id;
 const col=()=>db.collection("igrejas").doc(ig.id).collection("cultos");
 const dh=t=>t?new Date(t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+const tagc=c=>c&&c!="Tradicional"?'<span class="tagc">'+esc(c)+'</span>':"";
 const tenta=async(fn,n=3)=>{for(let i=0;;i++){try{return await fn()}catch(e){if(i>=n-1||!/offline|unavailable/i.test((e.code||"")+(e.message||"")))throw e;await new Promise(r=>setTimeout(r,1500))}}};
 let anonP=null,auto=false;
 const rk=()=>Array.from(crypto.getRandomValues(new Uint8Array(14)),b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join("");
@@ -99,8 +101,8 @@ function navDraw(){
  if(HAS&&papel=="admin"){const n=Object.keys(pedidos).length;t.push(["acc","Acessos"+(n?" ("+n+")":"")])}
  if(canEdit())t.push(["rel","Relatório"]);t.push(["cfg","Conta"]);if(!t.some(x=>x[0]==tab))tab="hoje";
  $("#nav").innerHTML=t.map(([k,n])=>`<button class="${k==tab?"on":""}" onclick="tab='${k}';draw()">${n}</button>`).join("")}
-function txt(c){return c.tipo+" — "+fmt(c.data)+(c.hora?" às "+c.hora:"")+"\n\n"+c.louvores.map(l=>(l.num?l.num+" - ":"")+l.nome+(l.col&&l.col!="Tradicional"?" ("+l.col+")":"")).join("\n")+(c.obs?"\n\nOrientações:\n"+c.obs:"")+presTxt(c)}
-function card(c){return `<div class="card" id="c_${c.id}"><button class="b r fx" onclick="closeTv('${c.id}')">✕ Fechar</button><div class="tipo">${esc(c.tipo)}${c.hora?" · "+esc(c.hora):""}</div><div class="data">${fmt(c.data)}</div>${c.criadoPor?`<div class="aut">Criado por <b>${esc(c.criadoPor)}</b> em ${dh(c.criadoEm)}${c.editadoPor?` · Atualizado por <b>${esc(c.editadoPor)}</b> em ${dh(c.editadoEm)}`:""}</div>`:""}${c.louvores.map(l=>`<div class="lv"><b>${esc(l.num)}</b><span>${esc(l.nome)}${l.col&&l.col!="Tradicional"?` <small style="color:var(--mu)">(${esc(l.col)})</small>`:""}</span></div>`).join("")}${c.obs?`<div class="obs"><h4>Orientações</h4>${esc(c.obs).replace(/\n/g,"<br>")}</div>`:""}${presCard(c)}<div class="row"><button onclick="tv('${c.id}')">📺 Tela cheia</button><button onclick="wpp('${c.id}')">WhatsApp</button><button class="g" onclick="cp('${c.id}')">Copiar</button></div></div>`}
+function txt(c){return c.tipo+" — "+fmt(c.data)+(c.hora?" às "+c.hora:"")+"\n\n"+c.louvores.map(l=>(l.col&&l.col!="Tradicional"?"["+l.col+"] ":"")+(l.num?l.num+" - ":"")+l.nome).join("\n")+(c.obs?"\n\nOrientações:\n"+c.obs:"")+presTxt(c)}
+function card(c){return `<div class="card" id="c_${c.id}"><button class="b r fx" onclick="closeTv('${c.id}')">✕ Fechar</button><div class="tipo">${esc(c.tipo)}${c.hora?" · "+esc(c.hora):""}</div><div class="data">${fmt(c.data)}</div>${c.criadoPor?`<div class="aut">Criado por <b>${esc(c.criadoPor)}</b> em ${dh(c.criadoEm)}${c.editadoPor?` · Atualizado por <b>${esc(c.editadoPor)}</b> em ${dh(c.editadoEm)}`:""}</div>`:""}${c.louvores.map(l=>`<div class="lv"><b>${esc(l.num)}</b><span>${tagc(l.col)}${esc(l.nome)}</span></div>`).join("")}${c.obs?`<div class="obs"><h4>Orientações</h4>${esc(c.obs).replace(/\n/g,"<br>")}</div>`:""}${presCard(c)}<div class="row"><button onclick="tv('${c.id}')">📺 Tela cheia</button><button onclick="wpp('${c.id}')">WhatsApp</button><button class="g" onclick="cp('${c.id}')">Copiar</button></div></div>`}
 function tv(id){const e=$("#c_"+id);e.classList.add("full");try{e.requestFullscreen&&e.requestFullscreen()}catch(x){}}
 function closeTv(id){$("#c_"+id).classList.remove("full");if(document.fullscreenElement)document.exitFullscreen()}
 document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)document.querySelectorAll(".card.full").forEach(e=>e.classList.remove("full"))});
@@ -168,14 +170,14 @@ function edit(){
  ${presForm()}
  <div class="row"><button onclick="save()">💾 Salvar culto</button><button class="g" onclick="del()">Excluir</button><button class="g" onclick="clr()">Limpar</button></div>${M()}</div>`;rr();presCalc()}
 function sync(){form.hora=$("#fh").value;form.obs=$("#fo").value;form.presObs=($("#po")||{}).value||""}
-function rr(){$("#rw").innerHTML=rows.map((r,i)=>`<div><div class="lr"><input value="${esc(r.num)}" placeholder="Nº" inputmode="numeric" oninput="rows[${i}].num=this.value;busca(${i})"><input id="nm${i}" value="${esc(r.nome)}" placeholder="Nome do louvor" oninput="rows[${i}].nome=this.value;rows[${i}].auto=false;rows[${i}].col=''"><button onclick="mv(${i},-1)">↑</button><button onclick="mv(${i},1)">↓</button><button onclick="rows.splice(${i},1);rr()">✕</button></div><div class="sg" id="sg${i}"></div></div>`).join("")}
+function rr(){$("#rw").innerHTML=rows.map((r,i)=>`<div><div class="lr"><input value="${esc(r.num)}" placeholder="Nº" inputmode="numeric" oninput="rows[${i}].num=this.value;busca(${i})"><input id="nm${i}" value="${esc(r.nome)}" placeholder="Nome do louvor" oninput="rows[${i}].nome=this.value;rows[${i}].auto=false;rows[${i}].col='';document.getElementById('sg${i}').innerHTML=''"><button onclick="mv(${i},-1)">↑</button><button onclick="mv(${i},1)">↓</button><button onclick="rows.splice(${i},1);rr()">✕</button></div><div class="sg" id="sg${i}">${tagc(r.col)}</div></div>`).join("")}
 function indice(){if(window._ix)return window._ix;const ix={},L=window.LOUVORES||{};Object.keys(L).forEach(c=>L[c].split("\n").forEach(l=>{const p=l.indexOf("|");if(p<1)return;const n=String(parseInt(l.slice(0,p),10));(ix[n]=ix[n]||[]).push({col:c,nome:l.slice(p+1).trim()})}));return window._ix=ix}
 function busca(i){const r0=rows[i],box=$("#sg"+i),inp=$("#nm"+i);if(!box)return;if(r0.nome&&!r0.auto){box.innerHTML="";return}
  const v=(r0.num||"").trim(),r=v?(indice()[String(parseInt(v,10))]||[]):[];
  if(r.length!=1&&r0.auto){r0.nome="";r0.col="";r0.auto=false;if(inp)inp.value=""}
- if(r.length==1){r0.nome=r[0].nome;r0.col=r[0].col;r0.auto=true;if(inp)inp.value=r[0].nome;box.innerHTML="";return}
- box.innerHTML=r.map((x,k)=>`<button onclick="pick(${i},${k})">${esc(x.col)}: ${esc(x.nome)}</button>`).join("")}
-function pick(i,k){const r=indice()[String(parseInt(rows[i].num,10))]||[];if(!r[k])return;rows[i].nome=r[k].nome;rows[i].col=r[k].col;rows[i].auto=true;$("#nm"+i).value=r[k].nome;$("#sg"+i).innerHTML=""}
+ if(r.length==1){r0.nome=r[0].nome;r0.col=r[0].col;r0.auto=true;if(inp)inp.value=r[0].nome;box.innerHTML=tagc(r[0].col);return}
+ box.innerHTML=r.map((x,k)=>`<button onclick="pick(${i},${k})">${x.col=="Tradicional"?"Tradicional: ":tagc(x.col)}${esc(x.nome)}</button>`).join("")}
+function pick(i,k){const r=indice()[String(parseInt(rows[i].num,10))]||[];if(!r[k])return;rows[i].nome=r[k].nome;rows[i].col=r[k].col;rows[i].auto=true;$("#nm"+i).value=r[k].nome;$("#sg"+i).innerHTML=tagc(r[k].col)}
 function addRow(){rows.push({num:"",nome:""});rr()}
 function mv(i,d){const j=i+d;if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];rr()}
 function imp(){$("#ti").value.split("\n").map(s=>s.trim()).filter(Boolean).forEach(s=>{if(/^\d+$/.test(s)){rows.push({num:s,nome:""});return}const m=s.match(/^(\d+)\s*[-–.:)]?\s*(.+)$/);rows.push(m?{num:m[1],nome:m[2]}:{num:"",nome:s})});rows=rows.filter(r=>r.num||r.nome);$("#ti").value="";rr();rows.forEach((r,i)=>busca(i))}
@@ -215,7 +217,7 @@ function relDados(m){const cs=list().filter(c=>c.data.startsWith(m)).sort((a,b)=
 function relView(){const m=rm,d=relDados(m);
  $("#v").innerHTML=`<div class="card noprint"><label>Mês do relatório</label><input type="month" value="${m}" onchange="rm=this.value||rm;relView()"><div class="row"><button onclick="window.print()">🖨️ Imprimir / PDF</button><button onclick="relXlsx()">📊 Excel</button><button onclick="relWpp()">WhatsApp</button><button class="g" onclick="relMail()">E-mail</button></div></div>
 <div class="card rel"><h2 style="margin:0 0 4px">Relatório de ${esc(mesNome(m))}</h2><div class="data">${esc(ig?ig.nome:"")}</div>${d.cs.length?`<h4>Resumo</h4><p>Cultos: <b>${d.cs.length}</b> · Louvores cantados: <b>${d.tot}</b> · Louvores diferentes: <b>${d.dif}</b></p><p>${Object.entries(d.tipos).map(([t,n])=>esc(t)+": <b>"+n+"</b>").join(" · ")}</p>
-${presRel(d)}<h4>Louvores mais usados</h4>${d.top.slice(0,10).map(x=>`<div class="lv"><b>${esc(x.num)}</b><span>${esc(x.nome)}${x.col&&x.col!="Tradicional"?" ("+esc(x.col)+")":""} — ${x.n}x</span></div>`).join("")}
+${presRel(d)}<h4>Louvores mais usados</h4>${d.top.slice(0,10).map(x=>`<div class="lv"><b>${esc(x.num)}</b><span>${tagc(x.col)}${esc(x.nome)} — ${x.n}x</span></div>`).join("")}
 <h4>Quem cadastrou e editou</h4>${Object.entries(d.pes).map(([p,v])=>`<p>${esc(p)}: cadastrou <b>${v.c}</b> · editou <b>${v.e}</b></p>`).join("")}
 <h4>Cultos do mês</h4>${d.cs.map(card).join("")}`:'<div class="vazio">Nenhum culto cadastrado neste mês.</div>'}</div>`}
 function relRows(d){return{resumo:[["Indicador","Valor"],["Cultos",d.cs.length],["Louvores cantados",d.tot],["Louvores diferentes",d.dif],...Object.entries(d.tipos).map(([t,n])=>["Cultos - "+t,n])],
@@ -225,7 +227,7 @@ function relRows(d){return{resumo:[["Indicador","Valor"],["Cultos",d.cs.length],
 function relXlsx(){const d=relDados(rm),r=relRows(d),nome="relatorio-"+(ig?ig.id:"culto")+"-"+rm;
  if(window.XLSX){const wb=XLSX.utils.book_new();[["Resumo",r.resumo],["Cultos",r.cultos],["Presença",r.presenca],["Louvores",r.louvores],["Pessoas",r.pessoas]].forEach(([n,a])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n));XLSX.writeFile(wb,nome+".xlsx");return}
  const csv="\ufeff"+r.cultos.map(l=>l.map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(";")).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download=nome+".csv";a.click()}
-function relTxt(){const d=relDados(rm);return "*Relatório de "+mesNome(rm)+"* — "+(ig?ig.nome:"")+"\nCultos: "+d.cs.length+" | Louvores cantados: "+d.tot+" | Diferentes: "+d.dif+"\n"+Object.entries(d.tipos).map(([t,n])=>t+": "+n).join("\n")+presRelTxt(d)+"\n\nMais usados:\n"+d.top.slice(0,10).map((x,i)=>(i+1)+". "+x.num+" - "+x.nome+" ("+x.n+"x)").join("\n")+"\n\nQuem registrou:\n"+Object.entries(d.pes).map(([p,v])=>p+": cadastrou "+v.c+", editou "+v.e).join("\n")}
+function relTxt(){const d=relDados(rm);return "*Relatório de "+mesNome(rm)+"* — "+(ig?ig.nome:"")+"\nCultos: "+d.cs.length+" | Louvores cantados: "+d.tot+" | Diferentes: "+d.dif+"\n"+Object.entries(d.tipos).map(([t,n])=>t+": "+n).join("\n")+presRelTxt(d)+"\n\nMais usados:\n"+d.top.slice(0,10).map((x,i)=>(i+1)+". "+(x.col&&x.col!="Tradicional"?"["+x.col+"] ":"")+x.num+" - "+x.nome+" ("+x.n+"x)").join("\n")+"\n\nQuem registrou:\n"+Object.entries(d.pes).map(([p,v])=>p+": cadastrou "+v.c+", editou "+v.e).join("\n")}
 function relWpp(){window.open("https://wa.me/?text="+encodeURIComponent(relTxt()),"_blank")}
 function relMail(){location.href="mailto:?subject="+encodeURIComponent("Relatório de louvores - "+mesNome(rm))+"&body="+encodeURIComponent(relTxt())}
 
