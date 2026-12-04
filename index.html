@@ -36,8 +36,9 @@ details summary{cursor:pointer;padding:6px 0;font-weight:600}
 .pres h4{margin:14px 0 6px;color:var(--ac2)}.pres table{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 8px}.pres th,.pres td{padding:6px 4px;text-align:center;border-bottom:1px solid #ffffff12}.pres th:first-child,.pres td:first-child{text-align:left}.pres th{color:var(--mu);font-weight:600}.pn{font-size:13px;color:var(--mu);margin:6px 0}
 .ph,.pr{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:6px;align-items:center}.ph{color:var(--mu);font-size:13px;text-align:center}.pr input{margin:3px 0;text-align:center}.card.full .pres{display:none}
 .tagc{display:inline-block;background:#facc15;color:#1a1a1a;font-weight:800;font-size:11px;letter-spacing:.4px;padding:2px 8px;border-radius:99px;margin-right:7px;vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sg .tagc{align-self:flex-start;margin:0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#64748b;margin-right:8px;vertical-align:middle}.dot.on{background:#22c55e;box-shadow:0 0 0 3px #22c55e55}
 </style></head><body>
-<header><h1>🎵 Louvores do Culto <small>v3.10</small></h1><span id="st">Local</span></header>
+<header><h1>🎵 Louvores do Culto <small>v3.11</small></h1><span id="st">Local</span></header>
 <nav id="nav"></nav><main id="v"></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -80,13 +81,13 @@ function init(){
  auth=firebase.auth();db=firebase.firestore();try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
  auth.onAuthStateChanged(u=>{user=u;if(!u){stop();papel=null;if(qp&&qk){anonP=auth.signInAnonymously();anonP.catch(e=>{anonP=null;msg="⚠ "+errTxt(e);draw()});draw();return}draw();return}const q=qp||(ig&&ig.id);if(!u.isAnonymous)qp=null;if(q)join(q);else draw()});
 }
-function stop(){unsub.forEach(f=>f());unsub=[];cultos={};pedidos={};membros={};ch=null}
+function stop(){unsub.forEach(f=>f());unsub=[];cultos={};pedidos={};membros={};ch=null;stopHb()}
 async function join(id){
  id=slug(id);if(!id||!user)return;msg="";pend=false;
  try{const d=await tenta(()=>db.collection("igrejas").doc(id).get());
   if(!d.exists){msg="⚠ Igreja não encontrada.";ig=null;cand=null;draw();return}
   const m=await tenta(()=>db.doc(`igrejas/${id}/membros/${user.uid}`).get());
-  if(m.exists){ig={id,nome:d.data().nome};papel=m.data().papel;eu=m.data().nome||user.displayName||user.email||"";LS("lc_ig",ig);if(user.isAnonymous&&qp&&qk)LS("lc_link",{igreja:qp,t:qt,k:qk});cand=null;listen();draw();return}
+  if(m.exists){ig={id,nome:d.data().nome};papel=m.data().papel;eu=m.data().nome||user.displayName||user.email||"";LS("lc_ig",ig);if(user.isAnonymous&&qp&&qk)LS("lc_link",{igreja:qp,t:qt,k:qk});cand=null;listen();startHb();draw();return}
   ig=null;cand={id,nome:d.data().nome};const p=user.isAnonymous?{exists:false}:await db.doc(`igrejas/${id}/pedidos/${user.uid}`).get();pend=p.exists;draw();if(user.isAnonymous&&qk&&!urlTemK&&!auto&&LS("lc_nome")){auto=true;entra(LS("lc_nome"))}
  }catch(e){msg="⚠ "+errTxt(e);draw()}}
 function listen(){stop();const base=db.collection("igrejas").doc(ig.id);
@@ -99,7 +100,7 @@ function redraw(){if(tab=="edit"&&canEdit()){navDraw();return}draw()}
 function navDraw(){
  const t=[["hoje","Hoje"],["hist","Histórico"]];if(canEdit())t.push(["edit","Editar"]);
  if(HAS&&papel=="admin"){const n=Object.keys(pedidos).length;t.push(["acc","Acessos"+(n?" ("+n+")":"")])}
- if(canEdit())t.push(["rel","Relatório"]);t.push(["cfg","Conta"]);if(!t.some(x=>x[0]==tab))tab="hoje";
+ if(canEdit())t.push(["rel","Relatório"]);if(HAS)t.push(["onl","🟢 Online"]);t.push(["cfg","Conta"]);if(!t.some(x=>x[0]==tab))tab="hoje";
  $("#nav").innerHTML=t.map(([k,n])=>`<button class="${k==tab?"on":""}" onclick="tab='${k}';draw()">${n}</button>`).join("")}
 function txt(c){return c.tipo+" — "+fmt(c.data)+(c.hora?" às "+c.hora:"")+"\n\n"+c.louvores.map(l=>(l.col&&l.col!="Tradicional"?"["+l.col+"] ":"")+(l.num?l.num+" - ":"")+l.nome).join("\n")+(c.obs?"\n\nOrientações:\n"+c.obs:"")+presTxt(c)}
 function card(c){return `<div class="card" id="c_${c.id}"><button class="b r fx" onclick="closeTv('${c.id}')">✕ Fechar</button><div class="tipo">${esc(c.tipo)}${c.hora?" · "+esc(c.hora):""}</div><div class="data">${fmt(c.data)}</div>${c.criadoPor?`<div class="aut">Criado por <b>${esc(c.criadoPor)}</b> em ${dh(c.criadoEm)}${c.editadoPor?` · Atualizado por <b>${esc(c.editadoPor)}</b> em ${dh(c.editadoEm)}`:""}</div>`:""}${c.louvores.map(l=>`<div class="lv"><b>${esc(l.num)}</b><span>${tagc(l.col)}${esc(l.nome)}</span></div>`).join("")}${c.obs?`<div class="obs"><h4>Orientações</h4>${esc(c.obs).replace(/\n/g,"<br>")}</div>`:""}${presCard(c)}<div class="row"><button onclick="tv('${c.id}')">📺 Tela cheia</button><button onclick="wpp('${c.id}')">WhatsApp</button><button class="g" onclick="cp('${c.id}')">Copiar</button></div></div>`}
@@ -122,6 +123,7 @@ function draw(){
  else if(tab=="edit")edit();
  else if(tab=="acc")accView();
  else if(tab=="rel")relView();
+ else if(tab=="onl"){onlView();if(Date.now()-presAt>20000)carregaPres()}
  else{cfgView();const vv=$("#v");if(vv.insertAdjacentHTML)vv.insertAdjacentHTML("beforeend",instBox())}
 }
 function hist(){const q=($("#q").value||"").toLowerCase();const l=list().filter(c=>!q||txt(c).toLowerCase().includes(q));
@@ -148,10 +150,10 @@ async function criaIg(){const nome=$("#cn").value.trim(),id=slug($("#cc").value)
   await db.doc(`igrejas/${id}/segredos/chaves`).set({leitura:rk(),edicao:rk()});
   join(id)}catch(e){msg="⚠ "+errTxt(e);igView()}}
 /* ---- acessos (líder) ---- */
-function accView(){const pl=Object.entries(pedidos),ml=Object.entries(membros);
+function accView(){if(Date.now()-presAt>60000){presAt=Date.now();carregaPres()}const pl=Object.entries(pedidos),ml=Object.entries(membros);
  $("#v").innerHTML=`<div class="card"><h3>Acesso por QR Code ou link (só o nome)</h3>${ch?`<p style="color:var(--mu);font-size:14px">Quem abrir o link digita só o nome e entra. Nos cultos aparece quem criou e quem editou.</p>${["l","e"].map(t=>`<div class="pp"><b>${t=="l"?"Somente ver":"Ver e editar"}</b><br><small style="word-break:break-all">${esc(lk(t))}</small><div class="row"><button onclick="navigator.clipboard.writeText(lk('${t}')).then(()=>alert('Link copiado!'))">Copiar link</button><button class="g" onclick="qrT=qrT=='${t}'?null:'${t}';accView()">${qrT==t?"Ocultar QR":"Mostrar QR"}</button></div>${qrT==t?'<div class="qb" id="qrbox"></div>':""}</div>`).join("")}<div class="row"><button class="g" onclick="novasChaves()">Gerar novos links</button></div>`:`<p style="color:var(--mu)">Ainda não há links de acesso.</p><button class="b" onclick="novasChaves()">Gerar links de acesso</button>`}${M()}</div><div class="card"><h3>Entrada com e-mail (opcional)</h3><p style="word-break:break-all">${esc(link())}</p><p>Código: <b>${esc(ig.id)}</b></p><button class="b" onclick="navigator.clipboard.writeText(link()).then(()=>alert('Link copiado!'))">Copiar link</button></div>
 <div class="card"><h3>Pedidos de acesso</h3>${pl.length?pl.map(([u,p])=>`<div class="pp"><b>${esc(p.nome)}</b><br><small>${esc(p.email)}</small><div class="row"><button onclick="aprova('${u}','completo')">Completo</button><button class="g" onclick="aprova('${u}','leitura')">Leitura</button><button class="r" onclick="recusa('${u}')">Recusar</button></div></div>`).join(""):'<div class="vazio">Nenhum pedido pendente.</div>'}</div>
-<div class="card"><h3>Pessoas com acesso</h3>${ml.map(([u,m])=>`<div class="pp"><b>${esc(m.nome||m.email)}</b><br><small>${esc(m.email||"entrou por link")}</small>${u==user.uid?"<br><small>Você (líder)</small>":`<div class="row"><select onchange="muda('${u}',this.value)">${Object.keys(PAP).map(p=>`<option value="${p}" ${p==m.papel?"selected":""}>${PAP[p]}</option>`).join("")}</select><button class="r" onclick="rem('${u}')">Remover</button></div>`}</div>`).join("")}${M()}</div>`;
+<div class="card"><h3>Pessoas com acesso</h3>${ml.map(([u,m])=>`<div class="pp">${dotU(u)}<b>${esc(m.nome||m.email)}</b><br><small>${esc(m.email||"entrou por link")}</small>${u==user.uid?"<br><small>Você (líder)</small>":`<div class="row"><select onchange="muda('${u}',this.value)">${Object.keys(PAP).map(p=>`<option value="${p}" ${p==m.papel?"selected":""}>${PAP[p]}</option>`).join("")}</select><button class="r" onclick="rem('${u}')">Remover</button></div>`}</div>`).join("")}${M()}</div>`;
  if(qrT&&window.QRCode&&ch){const b=$("#qrbox");if(b){b.innerHTML="";new QRCode(b,{text:lk(qrT),width:220,height:220})}}}
 const lk=t=>location.origin+location.pathname+"?igreja="+ig.id+"&t="+t+"&k="+ch[t=="e"?"edicao":"leitura"];
 async function novasChaves(){if(ch&&!confirm("Os links antigos deixam de funcionar para novas entradas. Continuar?"))return;try{await db.doc(`igrejas/${ig.id}/segredos/chaves`).set({leitura:rk(),edicao:rk()});msg="Links gerados ✓"}catch(e){msg="⚠ "+errTxt(e)}accView()}
@@ -252,6 +254,26 @@ const med=(x,n)=>(x/n).toFixed(1).replace(".",",");
 function presRel(d){const S=presSoma(d.cs);if(!S.n)return"";const P=pres(S.acc);return `<div class="pres"><h4>Presença (${S.n} de ${d.cs.length} cultos com registro)</h4>${presTab(S.acc)}${presCat(S.acc)}<p>Média por culto: <b>${med(tt(P.tot),S.n)}</b> pessoas (membros ${med(P.tot.m,S.n)} · visitantes ${med(P.tot.v,S.n)})</p></div>`}
 function presRelTxt(d){const S=presSoma(d.cs);if(!S.n)return"";const P=pres(S.acc);return "\n\nPresença ("+S.n+" cultos com registro):\nTotal: "+tt(P.tot)+" (membros "+P.tot.m+" | visitantes "+P.tot.v+")\nAdultos: "+tt(P.ad)+" | Crianças: "+tt(P.cr)+"\nMédia por culto: "+med(tt(P.tot),S.n)}
 function presRows(d){return [["Data","Tipo",...CATS.flatMap(([,n])=>[n+" - Membros",n+" - Visitantes"]),"Adultos - Membros","Adultos - Visitantes","Adultos - Total","Crianças - Membros","Crianças - Visitantes","Crianças - Total","Total - Membros","Total - Visitantes","Total geral","Informações complementares"],...d.cs.filter(temPres).map(c=>{const P=pres(c.pres);return [c.data,c.tipo,...CATS.flatMap(([k])=>{const x=P.g(k);return [x.m,x.v]}),P.ad.m,P.ad.v,tt(P.ad),P.cr.m,P.cr.v,tt(P.cr),P.tot.m,P.tot.v,tt(P.tot),c.presObs||""]})]}
+
+/* ---- quem está online ---- */
+const HB_MS=150000,ON_MS=300000; /* batimento a cada 2,5 min; online = visto nos últimos 5 min */
+let presMap={},presAt=0,presErr="",hbT=null;
+function hb(fora){if(!db||!ig||!user||!papel)return;db.doc(`igrejas/${ig.id}/presenca/${user.uid}`).set({nome:eu||"",papel,ts:firebase.firestore.FieldValue.serverTimestamp(),fora:!!fora},{merge:true}).catch(()=>{})}
+function startHb(){stopHb();hb(false);hbT=setInterval(()=>{if(document.visibilityState!=="hidden")hb(false)},HB_MS)}
+function stopHb(){if(hbT){clearInterval(hbT);hbT=null}}
+document.addEventListener("visibilitychange",()=>{if(hbT)hb(document.visibilityState==="hidden")});
+window.addEventListener("pagehide",()=>{if(hbT)hb(true)});
+const dot=on=>`<span class="dot${on?" on":""}"></span>`;
+const eu_=u=>user&&u==user.uid,estaOn=(u,x)=>eu_(u)||(x&&!x.fora&&Date.now()-x.ts<ON_MS);
+const dotU=u=>dot(estaOn(u,presMap[u]));
+const ago=ms=>{const m=Math.round(ms/60000);return m<1?"agora há pouco":m<60?"há "+m+" min":m<1440?"há "+Math.round(m/60)+" h":"há "+Math.round(m/1440)+" d"};
+async function carregaPres(){if(!db||!ig)return;presAt=Date.now();
+ try{const s=await db.collection("igrejas").doc(ig.id).collection("presenca").orderBy("ts","desc").limit(60).get();presMap={};s.forEach(d=>{const x=d.data({serverTimestamps:"estimate"});presMap[d.id]={nome:x.nome,papel:x.papel,fora:!!x.fora,ts:x.ts&&x.ts.toMillis?x.ts.toMillis():0}});presErr=""}
+ catch(e){presErr=/permission/i.test((e&&e.code)||"")?"Falta publicar as regras novas do Firestore (arquivo firestore.rules).":errTxt(e)}
+ if(tab=="onl")onlView();else if(tab=="acc"&&papel=="admin")accView()}
+function onlView(){const now=Date.now(),L=Object.entries(presMap).map(([u,x])=>({u,...x,on:!!estaOn(u,x)})).sort((a,b)=>b.on-a.on||b.ts-a.ts),n=L.filter(x=>x.on).length;
+ $("#v").innerHTML=`<div class="card"><h3>Quem está online</h3><p class="pn">Online = com o app aberto nos últimos 5 minutos. Agora: <b>${n}</b>.</p><div class="row"><button onclick="carregaPres()">🔄 Atualizar</button></div>${presErr?`<div class="msg" style="color:var(--er)">⚠ ${esc(presErr)}</div>`:""}${L.map(x=>`<div class="pp">${dot(x.on)}<b>${esc(x.nome||"(sem nome)")}</b>${eu_(x.u)?" <small>(você)</small>":""}<br><small>${esc(PAP[x.papel]||"")} · ${x.on?"online agora":"visto "+ago(now-x.ts)}</small></div>`).join("")||'<div class="vazio">Ninguém registrado ainda.</div>'}</div>`}
+setInterval(()=>{if(tab=="onl"&&ig&&document.visibilityState!=="hidden")carregaPres()},60000);
 
 init();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
