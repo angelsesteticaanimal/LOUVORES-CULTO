@@ -37,8 +37,9 @@ details summary{cursor:pointer;padding:6px 0;font-weight:600}
 .ph,.pr{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:6px;align-items:center}.ph{color:var(--mu);font-size:13px;text-align:center}.pr input{margin:3px 0;text-align:center}.card.full .pres{display:none}
 .tagc{display:inline-block;background:#facc15;color:#1a1a1a;font-weight:800;font-size:11px;letter-spacing:.4px;padding:2px 8px;border-radius:99px;margin-right:7px;vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sg .tagc{align-self:flex-start;margin:0}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#64748b;margin-right:8px;vertical-align:middle}.dot.on{background:#22c55e;box-shadow:0 0 0 3px #22c55e55}
+.bib{background:#fef08a;color:#3b2a00;border:2px solid #facc15;border-radius:12px;padding:12px;margin-top:12px;line-height:1.5}.bib:empty{display:none}.bib b{color:#713f12}.bib sup{color:#a16207;font-weight:800;margin-right:3px}.bib .br{margin:8px 0}.bib .br p{margin:2px 0}.bib-h{font-weight:800;margin-bottom:4px}.bib small{color:#713f12}.rel .bib{display:none}.card.full .bib{font-size:clamp(18px,3vw,34px)}
 </style></head><body>
-<header><h1>🎵 Louvores do Culto <small>v3.11</small></h1><span id="st">Local</span></header>
+<header><h1>🎵 Louvores do Culto <small>v3.12</small></h1><span id="st">Local</span></header>
 <nav id="nav"></nav><main id="v"></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -103,7 +104,7 @@ function navDraw(){
  if(canEdit())t.push(["rel","Relatório"]);if(HAS)t.push(["onl","🟢 Online"]);t.push(["cfg","Conta"]);if(!t.some(x=>x[0]==tab))tab="hoje";
  $("#nav").innerHTML=t.map(([k,n])=>`<button class="${k==tab?"on":""}" onclick="tab='${k}';draw()">${n}</button>`).join("")}
 function txt(c){return c.tipo+" — "+fmt(c.data)+(c.hora?" às "+c.hora:"")+"\n\n"+c.louvores.map(l=>(l.col&&l.col!="Tradicional"?"["+l.col+"] ":"")+(l.num?l.num+" - ":"")+l.nome).join("\n")+(c.obs?"\n\nOrientações:\n"+c.obs:"")+presTxt(c)}
-function card(c){return `<div class="card" id="c_${c.id}"><button class="b r fx" onclick="closeTv('${c.id}')">✕ Fechar</button><div class="tipo">${esc(c.tipo)}${c.hora?" · "+esc(c.hora):""}</div><div class="data">${fmt(c.data)}</div>${c.criadoPor?`<div class="aut">Criado por <b>${esc(c.criadoPor)}</b> em ${dh(c.criadoEm)}${c.editadoPor?` · Atualizado por <b>${esc(c.editadoPor)}</b> em ${dh(c.editadoEm)}`:""}</div>`:""}${c.louvores.map(l=>`<div class="lv"><b>${esc(l.num)}</b><span>${tagc(l.col)}${esc(l.nome)}</span></div>`).join("")}${c.obs?`<div class="obs"><h4>Orientações</h4>${esc(c.obs).replace(/\n/g,"<br>")}</div>`:""}${presCard(c)}<div class="row"><button onclick="tv('${c.id}')">📺 Tela cheia</button><button onclick="wpp('${c.id}')">WhatsApp</button><button class="g" onclick="cp('${c.id}')">Copiar</button></div></div>`}
+function card(c,nb){return `<div class="card" id="c_${c.id}"><button class="b r fx" onclick="closeTv('${c.id}')">✕ Fechar</button><div class="tipo">${esc(c.tipo)}${c.hora?" · "+esc(c.hora):""}</div><div class="data">${fmt(c.data)}</div>${c.criadoPor?`<div class="aut">Criado por <b>${esc(c.criadoPor)}</b> em ${dh(c.criadoEm)}${c.editadoPor?` · Atualizado por <b>${esc(c.editadoPor)}</b> em ${dh(c.editadoEm)}`:""}</div>`:""}${c.louvores.map(l=>`<div class="lv"><b>${esc(l.num)}</b><span>${tagc(l.col)}${esc(l.nome)}</span></div>`).join("")}${c.obs?`<div class="obs"><h4>Orientações</h4>${esc(c.obs).replace(/\n/g,"<br>")}</div>`:""}${nb?"":bibBox(c)}${presCard(c)}<div class="row"><button onclick="tv('${c.id}')">📺 Tela cheia</button><button onclick="wpp('${c.id}')">WhatsApp</button><button class="g" onclick="cp('${c.id}')">Copiar</button></div></div>`}
 function tv(id){const e=$("#c_"+id);e.classList.add("full");try{e.requestFullscreen&&e.requestFullscreen()}catch(x){}}
 function closeTv(id){$("#c_"+id).classList.remove("full");if(document.fullscreenElement)document.exitFullscreen()}
 document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)document.querySelectorAll(".card.full").forEach(e=>e.classList.remove("full"))});
@@ -124,7 +125,7 @@ function draw(){
  else if(tab=="acc")accView();
  else if(tab=="rel")relView();
  else if(tab=="onl"){onlView();if(Date.now()-presAt>20000)carregaPres()}
- else{cfgView();const vv=$("#v");if(vv.insertAdjacentHTML)vv.insertAdjacentHTML("beforeend",instBox())}
+ else{cfgView();const vv=$("#v");if(vv.insertAdjacentHTML)vv.insertAdjacentHTML("beforeend",instBox()+bibCfg())}
 }
 function hist(){const q=($("#q").value||"").toLowerCase();const l=list().filter(c=>!q||txt(c).toLowerCase().includes(q));
  $("#hl").innerHTML=l.length?l.map(c=>`<details class="card"><summary>${c.data.split("-").reverse().join("/")} · ${esc(c.tipo)} <small style="color:var(--mu)">(${c.louvores.length} louvores)</small></summary>${card(c)}</details>`).join(""):'<div class="vazio">Nada encontrado.</div>'}
@@ -168,9 +169,9 @@ function edit(){
  <label>Horário (opcional)</label><input id="fh" value="${esc(form.hora)}" placeholder="19:30">
  <label>Louvores (número e nome)</label><div id="rw"></div><button class="g b" onclick="addRow()">+ Louvor</button>
  <details style="margin-top:10px"><summary>Colar lista de uma vez</summary><textarea id="ti" rows="5" placeholder="422 - A Minha Herança&#10;3 - Clamo a Ti"></textarea><button class="g b" onclick="imp()">Importar</button></details>
- <label style="display:block;margin-top:10px">Orientações para o culto</label><textarea id="fo" rows="5" placeholder="Horário de chegada, quem dirige, avisos...">${esc(form.obs)}</textarea>
+ <label style="display:block;margin-top:10px">Orientações para o culto</label><textarea id="fo" rows="5" oninput="bibPrevD()" placeholder="Horário de chegada, quem dirige, avisos. Digite versículos como Apocalipse 2:1-7 e o texto aparece abaixo.">${esc(form.obs)}</textarea><div class="bib" id="bibprev"></div>
  ${presForm()}
- <div class="row"><button onclick="save()">💾 Salvar culto</button><button class="g" onclick="del()">Excluir</button><button class="g" onclick="clr()">Limpar</button></div>${M()}</div>`;rr();presCalc()}
+ <div class="row"><button onclick="save()">💾 Salvar culto</button><button class="g" onclick="del()">Excluir</button><button class="g" onclick="clr()">Limpar</button></div>${M()}</div>`;rr();presCalc();bibPrev()}
 function sync(){form.hora=$("#fh").value;form.obs=$("#fo").value;form.presObs=($("#po")||{}).value||""}
 function rr(){$("#rw").innerHTML=rows.map((r,i)=>`<div><div class="lr"><input value="${esc(r.num)}" placeholder="Nº" inputmode="numeric" oninput="rows[${i}].num=this.value;busca(${i})"><input id="nm${i}" value="${esc(r.nome)}" placeholder="Nome do louvor" oninput="rows[${i}].nome=this.value;rows[${i}].auto=false;rows[${i}].col='';document.getElementById('sg${i}').innerHTML=''"><button onclick="mv(${i},-1)">↑</button><button onclick="mv(${i},1)">↓</button><button onclick="rows.splice(${i},1);rr()">✕</button></div><div class="sg" id="sg${i}">${tagc(r.col)}</div></div>`).join("")}
 function indice(){if(window._ix)return window._ix;const ix={},L=window.LOUVORES||{};Object.keys(L).forEach(c=>L[c].split("\n").forEach(l=>{const p=l.indexOf("|");if(p<1)return;const n=String(parseInt(l.slice(0,p),10));(ix[n]=ix[n]||[]).push({col:c,nome:l.slice(p+1).trim()})}));return window._ix=ix}
@@ -221,7 +222,7 @@ function relView(){const m=rm,d=relDados(m);
 <div class="card rel"><h2 style="margin:0 0 4px">Relatório de ${esc(mesNome(m))}</h2><div class="data">${esc(ig?ig.nome:"")}</div>${d.cs.length?`<h4>Resumo</h4><p>Cultos: <b>${d.cs.length}</b> · Louvores cantados: <b>${d.tot}</b> · Louvores diferentes: <b>${d.dif}</b></p><p>${Object.entries(d.tipos).map(([t,n])=>esc(t)+": <b>"+n+"</b>").join(" · ")}</p>
 ${presRel(d)}<h4>Louvores mais usados</h4>${d.top.slice(0,10).map(x=>`<div class="lv"><b>${esc(x.num)}</b><span>${tagc(x.col)}${esc(x.nome)} — ${x.n}x</span></div>`).join("")}
 <h4>Quem cadastrou e editou</h4>${Object.entries(d.pes).map(([p,v])=>`<p>${esc(p)}: cadastrou <b>${v.c}</b> · editou <b>${v.e}</b></p>`).join("")}
-<h4>Cultos do mês</h4>${d.cs.map(card).join("")}`:'<div class="vazio">Nenhum culto cadastrado neste mês.</div>'}</div>`}
+<h4>Cultos do mês</h4>${d.cs.map(c=>card(c,1)).join("")}`:'<div class="vazio">Nenhum culto cadastrado neste mês.</div>'}</div>`}
 function relRows(d){return{resumo:[["Indicador","Valor"],["Cultos",d.cs.length],["Louvores cantados",d.tot],["Louvores diferentes",d.dif],...Object.entries(d.tipos).map(([t,n])=>["Cultos - "+t,n])],
  cultos:[["Data","Tipo","Horário","Nº","Louvor","Coletânea","Orientações","Criado por","Criado em","Atualizado por","Atualizado em"],...d.cs.flatMap(c=>c.louvores.map((l,i)=>[c.data,c.tipo,c.hora||"",l.num||"",l.nome,l.col||"Tradicional",i?"":(c.obs||""),c.criadoPor||"",dh(c.criadoEm),c.editadoPor||"",dh(c.editadoEm)]))],
  louvores:[["Nº","Louvor","Coletânea","Vezes"],...d.top.map(x=>[x.num,x.nome,x.col||"Tradicional",x.n])],
@@ -274,6 +275,42 @@ async function carregaPres(){if(!db||!ig)return;presAt=Date.now();
 function onlView(){const now=Date.now(),L=Object.entries(presMap).map(([u,x])=>({u,...x,on:!!estaOn(u,x)})).sort((a,b)=>b.on-a.on||b.ts-a.ts),n=L.filter(x=>x.on).length;
  $("#v").innerHTML=`<div class="card"><h3>Quem está online</h3><p class="pn">Online = com o app aberto nos últimos 5 minutos. Agora: <b>${n}</b>.</p><div class="row"><button onclick="carregaPres()">🔄 Atualizar</button></div>${presErr?`<div class="msg" style="color:var(--er)">⚠ ${esc(presErr)}</div>`:""}${L.map(x=>`<div class="pp">${dot(x.on)}<b>${esc(x.nome||"(sem nome)")}</b>${eu_(x.u)?" <small>(você)</small>":""}<br><small>${esc(PAP[x.papel]||"")} · ${x.on?"online agora":"visto "+ago(now-x.ts)}</small></div>`).join("")||'<div class="vazio">Ninguém registrado ainda.</div>'}</div>`}
 setInterval(()=>{if(tab=="onl"&&ig&&document.visibilityState!=="hidden")carregaPres()},60000);
+
+/* ---- versículos nas orientações ---- */
+const LIVROS=[["Gênesis","gn|gen|genesis"],["Êxodo","ex|exo|exodo"],["Levítico","lv|lev|levitico"],["Números","nm|num|numeros"],["Deuteronômio","dt|deut|deuteronomio"],["Josué","js|jos|josue"],["Juízes","jz|juizes"],["Rute","rt|rute"],["1 Samuel","1sm|1sam|1samuel"],["2 Samuel","2sm|2sam|2samuel"],["1 Reis","1rs|1reis"],["2 Reis","2rs|2reis"],["1 Crônicas","1cr|1cron|1cronicas"],["2 Crônicas","2cr|2cron|2cronicas"],["Esdras","ed|esd|esdras"],["Neemias","ne|nee|neemias"],["Ester","et|est|ester"],["Jó","job"],["Salmos","sl|sal|salmo|salmos"],["Provérbios","pv|prov|proverbios"],["Eclesiastes","ec|ecl|eclesiastes"],["Cantares","ct|cant|cantares|cantaresdesalomao"],["Isaías","is|isa|isaias"],["Jeremias","jr|jer|jeremias"],["Lamentações","lm|lam|lamentacoes"],["Ezequiel","ez|eze|ezequiel"],["Daniel","dn|dan|daniel"],["Oséias","os|ose|oseias"],["Joel","jl|joel"],["Amós","am|amos"],["Obadias","ob|obad|obadias"],["Jonas","jn|jon|jonas"],["Miquéias","mq|miq|miqueias"],["Naum","na|naum"],["Habacuque","hc|hab|habacuque"],["Sofonias","sf|sof|sofonias"],["Ageu","ag|ageu"],["Zacarias","zc|zac|zacarias"],["Malaquias","ml|mal|malaquias"],["Mateus","mt|mat|mateus"],["Marcos","mc|mar|marcos"],["Lucas","lc|luc|lucas"],["João","jo|joao"],["Atos","at|atos|atosdosapostolos"],["Romanos","rm|rom|romanos"],["1 Coríntios","1co|1cor|1corintios"],["2 Coríntios","2co|2cor|2corintios"],["Gálatas","gl|gal|galatas"],["Efésios","ef|efe|efesios"],["Filipenses","fp|fil|filipenses"],["Colossenses","cl|col|colossenses"],["1 Tessalonicenses","1ts|1tes|1tessalonicenses"],["2 Tessalonicenses","2ts|2tes|2tessalonicenses"],["1 Timóteo","1tm|1tim|1timoteo"],["2 Timóteo","2tm|2tim|2timoteo"],["Tito","tt|tito"],["Filemom","fm|filemom|filemon"],["Hebreus","hb|heb|hebreus"],["Tiago","tg|tia|tiago"],["1 Pedro","1pe|1pd|1pedro"],["2 Pedro","2pe|2pd|2pedro"],["1 João","1jo|1joao"],["2 João","2jo|2joao"],["3 João","3jo|3joao"],["Judas","jd|jud|judas"],["Apocalipse","ap|apoc|apocalipse"]];
+const ALIAS={};LIVROS.forEach(([n,a],i)=>a.split("|").forEach(k=>ALIAS[k]=i));
+const BIB_VERS={pt_arc:"Almeida Revista e Corrigida",pt_acf:"Almeida Corrigida Fiel",pt_aa:"Almeida Revisada Imprensa Bíblica",pt_ara:"Almeida Revista e Atualizada"};
+let BIB_VER=LS("lc_bib")||"pt_arc";if(!BIB_VERS[BIB_VER])BIB_VER="pt_arc";
+const bibMem={},bibNorm=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[ºª.:,]/g,"").trim();
+const bibUrls=v=>["https://raw.githubusercontent.com/thiagobodruk/bible/master/json/"+v+".json","https://cdn.jsdelivr.net/gh/thiagobodruk/bible@master/json/"+v+".json"];
+function biblia(){const v=BIB_VER;return bibMem[v]||(bibMem[v]=(async()=>{let cache=null;try{cache=await caches.open("biblia-v1")}catch(x){}
+ for(const u of bibUrls(v)){try{let r=cache&&await cache.match(u);if(!r){r=await fetch(u);if(!r.ok)throw 0;if(cache)cache.put(u,r.clone()).catch(()=>{})}const j=JSON.parse((await r.text()).replace(/^\uFEFF/,""));if(Array.isArray(j)&&j.length>=66)return j}catch(x){}}
+ delete bibMem[v];throw new Error("bib")})())}
+function bibRefs(txt){const out=[],vis={};
+ String(txt||"").split(/[\n;•|]+/).forEach(seg=>{
+  const m=seg.match(/(\d{1,3})\s*(?::\s*([\d][\d\s,\-–—e]*))?[\s.)]*$/);if(!m)return;
+  const w=seg.slice(0,m.index).trim().split(/\s+/).filter(Boolean);let idx=-1,abbr=false;
+  for(let k=Math.min(4,w.length);k>=1&&idx<0;k--){const ws=w.slice(-k).map(x=>x.replace(/[:.,;]+$/,""));
+   if(k==1&&/^jó$/i.test(ws[0])){idx=17;abbr=false;break}
+   if(/^(i|ii|iii)$/i.test(ws[0])&&k>1)ws[0]=String(ws[0].length);
+   const key=bibNorm(ws.join(""));if(key in ALIAS){idx=ALIAS[key];abbr=key.length<=3}}
+  if(idx<0)return;const vs=m[2]?m[2].trim():"";if(abbr&&!vs)return;
+  const cap=parseInt(m[1],10);let nums=null;
+  if(vs){nums=[];vs.replace(/e/gi,",").split(",").forEach(p=>{p=p.trim();let a=p.match(/^(\d+)\s*[-–—]\s*(\d+)$/);if(a){for(let n=+a[1];n<=+a[2]&&nums.length<200;n++)nums.push(n)}else if(/^\d+$/.test(p))nums.push(+p)});if(!nums.length)nums=null}
+  const lab=LIVROS[idx][0]+" "+cap+(vs?":"+vs.replace(/\s+/g,"").replace(/e/gi,","):""),k2=idx+"|"+cap+"|"+(nums||[]).join(",");
+  if(!vis[k2]){vis[k2]=1;out.push({l:idx,cap,v:nums,lab})}});
+ return out}
+async function bibRender(refs){let B;try{B=await biblia()}catch(e){return '<div class="bib-h">📖 Textos bíblicos</div><p>Não foi possível carregar o texto bíblico agora. Verifique a internet e tente de novo.</p>'}
+ return `<div class="bib-h">📖 Textos bíblicos <small>(${esc(BIB_VERS[BIB_VER])})</small></div>`+refs.map(r=>{const cap=B[r.l]&&B[r.l].chapters&&B[r.l].chapters[r.cap-1];
+  const ns=cap?(r.v?r.v.filter(n=>n>=1&&n<=cap.length):cap.map((_,i)=>i+1)):[];
+  return `<div class="br"><b>${esc(r.lab)}</b>${ns.length?`<p>${ns.map(n=>`<sup>${n}</sup>${esc(String(cap[n-1]).replace(/[{}]/g,""))}`).join(" ")}</p>`:"<p>⚠ Referência não encontrada nesta versão.</p>"}</div>`}).join("")}
+let bpT=null,bhT=0;
+function bibPrevD(){clearTimeout(bpT);bpT=setTimeout(bibPrev,450)}
+async function bibPrev(){const el=$("#bibprev"),ta=$("#fo");if(!el||!ta)return;const refs=bibRefs(ta.value);if(!refs.length){el.innerHTML="";return}el.innerHTML="Carregando versículos…";el.innerHTML=await bibRender(refs)}
+function bibBox(c){if(!bibRefs(c.obs).length)return"";if(!bhT)bhT=setTimeout(()=>{bhT=0;bibHid()},30);return `<div class="bib" data-id="${esc(c.id)}">Carregando versículos…</div>`}
+async function bibHid(){const els=[...document.querySelectorAll(".bib[data-id]")];for(const el of els){const c=cultos[el.dataset.id];if(!c)continue;const refs=bibRefs(c.obs);el.innerHTML=refs.length?await bibRender(refs):""}}
+function bibVer(v){if(!BIB_VERS[v])return;BIB_VER=v;LS("lc_bib",v);draw()}
+function bibCfg(){return `<div class="card"><h3>Versão da Bíblia</h3><select onchange="bibVer(this.value)">${Object.entries(BIB_VERS).map(([k,n])=>`<option value="${k}" ${k==BIB_VER?"selected":""}>${esc(n)}</option>`).join("")}</select><p class="pn">Nas orientações, escreva como Apocalipse 2:1-7 ou Mt 5:1-12 e o texto aparece em amarelo. Abreviações pedem os dois pontos (Sl 23:1).</p></div>`}
 
 init();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
